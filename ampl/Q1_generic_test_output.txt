@@ -1,0 +1,3 @@
+Made-up test data: 5 inputs, 3 processes, 4 grades
+new model (x_ijk):  solved, total cost 166995.8482
+class model (w,z):  solved, total cost 166995.8482

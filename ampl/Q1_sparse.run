@@ -1,0 +1,14 @@
+reset;
+model Q1_sparse.mod;
+data paper.dat;
+option solver cplex;
+option solver_msg 0;
+option display_precision 8;
+option display_1col 0;
+option gutter_width 3;
+
+solve > Q1_sparse_output.txt;
+print "" > Q1_sparse_output.txt;
+display solve_result, Total_Cost, _snvars, _sncons > Q1_sparse_output.txt;
+display x > Q1_sparse_output.txt;
+close Q1_sparse_output.txt;

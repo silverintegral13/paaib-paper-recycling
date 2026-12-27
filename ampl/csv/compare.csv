@@ -1,0 +1,8 @@
+model,solver,variables,constraints,objective
+class model (w and z),cplex,20,13,140000.000000
+x model on allowed pairs only,cplex,16,5,140000.000000
+dual of the x model,cplex,5,16,140000.000000
+x model,highs,24,13,140000.000000
+x model,gurobi,24,13,140000.000000
+x model,cbc,24,13,140000.000000
+x model,cplex,24,13,140000.000000

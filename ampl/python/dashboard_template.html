@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paper Recycling dashboard, Group 5</title>
+<style>
+:root{color-scheme:light;--bg:#f5f6f7;--card:#fff;--ink:#191919;--mut:#666;--grid:#e4e4e4;--node:#8a8a8a;--p1:#257de0;--p2:#f47230;--p3:#00b894;--hot:#b3261e;--hotbg:#fdecea}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101010;--card:#191919;--ink:#efefef;--mut:#9c9c9c;--grid:#333;--p1:#338ced;--p2:#e76624;--p3:#00a888;--hot:#ff8a80;--hotbg:#3a1a18}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",Arial,sans-serif}
+main{max-width:1120px;margin:auto;padding:24px 18px}h1{font-size:23px;margin:0}h2{font-size:16px;margin:0 0 8px}
+p{margin:4px 0;color:var(--mut)}.card{background:var(--card);border-radius:10px;padding:16px 18px}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;margin:16px 0 14px}.ctl label{color:var(--mut);font-size:13px;display:grid;gap:5px}
+select,button,input[type=number],.btn{font:inherit;padding:7px 10px;border-radius:7px;border:1px solid var(--mut);background:var(--card);color:var(--ink);text-decoration:none}
+button,select,.btn{cursor:pointer}input[type=number]{width:104px;font-variant-numeric:tabular-nums}:focus-visible{outline:2px solid var(--p1);outline-offset:2px}
+input[type=range]{width:min(260px,75vw)}.kpis,.two{display:grid;gap:14px;margin-bottom:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.two{grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr))}
+.k b{display:block;font-size:25px;font-weight:600}.k span{color:var(--mut);font-size:13px}
+svg{width:100%;height:auto;display:block}text{fill:var(--ink);font-size:13px}.m{fill:var(--mut)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:6px 8px;text-align:right;border-bottom:1px solid var(--grid)}
+td:first-child,th:first-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:13px}.scroll{overflow-x:auto}
+details{margin-bottom:14px;overflow-x:auto}summary{cursor:pointer;font-weight:600;font-size:16px}.vals{display:flex;flex-wrap:wrap;gap:14px 16px;margin-top:10px;align-items:flex-start}.vals table{width:auto}.vals td,.vals th{padding:3px 5px}.vals input[type=number]{width:67px;padding:4px 6px;appearance:textfield}.vals input::-webkit-inner-spin-button{display:none}
+.hot{background:var(--hotbg)}.k.hot b,.hot .st{color:var(--hot)}.vals input.hot,.ctl input.hot{border:2px solid var(--hot)}.vals input.chg{font-weight:700}
+.tag{display:inline-block;font-size:12.5px;padding:2px 9px;border-radius:99px;border:1px solid var(--mut);color:var(--mut)}.tag.on{border-color:var(--p3);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.chips button{padding:3px 10px;font-size:13px;border-color:var(--grid)}.chips button[aria-pressed=true]{border-color:var(--ink);font-weight:600}.chips .lim{color:var(--hot)}
+#need{display:none;border-left:4px solid var(--hot);margin-bottom:14px}#need.show{display:block}.col{display:grid;gap:14px;align-content:start}#lim td{white-space:nowrap}#lim td:first-child{white-space:normal}#cmp td,#cmp th{padding:3px 6px}#why{color:var(--ink);margin:0 0 10px}
+</style></head><body><main>
+<h1>Paper Recycling: what the cheapest plan looks like</h1>
+<p>Group 5, PAAIB Assignment 1. Every plan is an AMPL run of the x_ijk model. <span class="tag" id="mode">Showing saved AMPL runs</span></p>
+<div class="card ctl"><label>What to change<select id="lev"></select></label>
+<label><span id="lab"></span><input type="range" id="sl" min="50" max="200" step="5"></label>
+<label><span id="exl">Exact value</span><input type="number" id="ex" step="any" min="0"></label>
+<button id="rst">Back to class data</button>
+<a class="btn" id="colab" target="_blank" rel="noopener" href="__COLAB__">Open the AMPL notebook</a><button id="copy">Copy link to these values</button></div>
+<details class="card" open><summary>All values</summary><div class="vals" id="vals"></div><p>Bold means changed from the class data. Red means this value is limiting the plan now.</p></details>
+<div class="card" id="need" role="status"></div>
+<div class="kpis" id="kpi"></div>
+<div class="two"><div class="card"><h2>Tons of input through each process into each grade</h2><div id="flow"></div></div>
+<div class="card"><h2 id="ct"></h2><div class="chips" id="chips"></div><div id="line"></div><p id="tip">Hover over the line to read a run, click to select it.</p></div></div>
+<div class="two"><div class="card scroll"><h2>What is limiting the plan</h2><p id="why"></p><table id="lim"></table></div>
+<div class="col"><div class="card scroll"><h2>Tons of input used for each grade</h2><table id="tab"></table></div>
+<div class="card scroll"><h2>All formulations, class data</h2><table id="cmp"></table></div></div></div>
+</main><script>
+const D=__DATA__,$=i=>document.getElementById(i),f=(v,d=0)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const B=D.base,copy=o=>JSON.parse(JSON.stringify(o)),NI=B.CI.length,NP=B.CP.length,NG=B.D.length,rng=n=>[...Array(n).keys()];
+// every number in the model, in one list
+const L={};const add=(n,cnt,nice,unit,max)=>rng(cnt).forEach(i=>L[n+(i+1)]={n,i,nice:nice+(i+1),unit,max:max||Infinity});
+add('K',NP,'Capacity of process ','tons');add('D',NG,'Pulp needed for grade ','tons');add('CI',NI,'Cost of input ','per ton');add('PC',NI,'Pulp content of input ','',1);add('E',NP,'Efficiency of process ','',1);add('CP',NP,'Cost of process ','per ton');
+const get=(P,id)=>P[L[id].n][L[id].i],put=(P,id,v)=>{const Q=copy(P);Q[L[id].n][L[id].i]=v;return Q},num=v=>+(+v).toPrecision(10),show=v=>v.toLocaleString('en-US',{maximumFractionDigits:4});
+// name of a set of values = what differs from the class data
+function key(P){const o=[];for(const id in L)if(get(P,id)!==get(B,id))o.push(id+'='+get(P,id));rng(NI).forEach(i=>rng(NG).forEach(j=>{if(P.FC[i][j]!==B.FC[i][j])o.push(`F${i+1}_${j+1}=${P.FC[i][j]}`)}));return o.join('&')}
+function parse(s){const P=copy(B);s.replace(/^#/,'').split('&').forEach(t=>{const[a,b]=t.split('='),v=Number(b);if(b===undefined||b===''||!isFinite(v)||v<0)return;const m=a.match(/^F(\d+)_(\d+)$/);if(m){if(P.FC[m[1]-1]&&m[2]>=1&&m[2]<=NG)P.FC[m[1]-1][m[2]-1]=v?1:0}else if(Object.hasOwn(L,a)&&v<=L[a].max)P[L[a].n][L[a].i]=v});return P}
+let R=new Map(Object.entries(D.runs)),P=parse(location.hash),cur='K2' in L?'K2':'K1',view=cur,live=false,busy=false,gen=0,err='';
+$('lev').innerHTML=Object.keys(L).map(n=>`<option value="${n}">${L[n].nice}</option>`).join('');
+const sum=(p,t)=>p.filter(t).reduce((a,r)=>a+r[3],0),uniq=(p,c)=>[...new Set(p.map(r=>r[c]))].sort((a,b)=>a-b);
+function flow(r){if(!r)return `<p style="padding:70px 0;text-align:center">${busy?'AMPL is solving':'Not solved yet'}</p>`;const p=r.x||[];if(!p.length)return `<p style="padding:70px 0;text-align:center">${r.cost===null?'No feasible plan. The processes together cannot make the pulp needed.':'No input is needed.'}</p>`;
+ const W=520,H=290,g=30,T=sum(p,()=>1),n=Math.max(...[0,1,2].map(c=>uniq(p,c).length)),s=(H-40-g*(n-1))/T,X=[88,255,422],w=13,Q=[{},{},{}];let o='';
+ [0,1,2].forEach(c=>{const u=uniq(p,c);let y=24+(H-40-T*s-g*(u.length-1))/2;u.forEach(a=>{const h=sum(p,r=>r[c]===a)*s;Q[c][a]={y,h,i:y,o:y};y+=h+g})});
+ [[0,1],[1,2]].forEach(([a,b])=>uniq(p,a).forEach(i=>uniq(p,b).forEach(j=>{const t=sum(p,r=>r[a]===i&&r[b]===j);if(!t)return;
+  const h=t*s,y0=Q[a][i].o,y1=Q[b][j].i,x0=X[a]+w,x1=X[b]-w,m=(x0+x1)/2,k=a===1?i:j;Q[a][i].o+=h;Q[b][j].i+=h;
+  o+=`<path d="M${x0},${y0}C${m},${y0} ${m},${y1} ${x1},${y1}V${y1+h}C${m},${y1+h} ${m},${y0+h} ${x0},${y0+h}Z" fill="var(--p${k})" opacity=".4"><title>${f(t,1)} tons</title></path>`;
+  if(h>9)o+=b===2?`<text x="${x1-5}" y="${y1+h/2+4}" text-anchor="end">${f(t,1)}</text>`:`<text x="${x0+5}" y="${y0+h/2+4}">${f(t,1)}</text>`})));
+ [0,1,2].forEach(c=>Object.entries(Q[c]).forEach(([a,q])=>{o+=`<rect x="${X[c]-w}" y="${q.y}" width="${2*w}" height="${q.h}" fill="${c===1?`var(--p${a})`:'var(--node)'}"/>`;
+  const full=c===1&&limits(r).some(z=>z.id==='K'+a&&z.hot);
+  o+=c===1?`<text x="${X[1]}" y="${q.y-7}" text-anchor="middle" font-weight="600"${full?' style="fill:var(--hot)"':''}>Process ${a}${full?' (full)':''}</text>`:`<text x="${c?X[2]+w+7:X[0]-w-7}" y="${q.y+q.h/2+4}" text-anchor="${c?'start':'end'}" font-weight="600">${c?'Grade':'Input'} ${a}</text>`}));
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Flow of input through processes to grades">${o}</svg>`}
+// which limits hold the plan back. v = saving from one more ton of capacity, u = cost of one more ton of pulp (both from AMPL)
+function limits(r){if(!r)return[];const o=[],none=r.cost===null;
+ rng(NP).forEach(k=>{const c=P.K[k],used=none?null:sum(r.x,z=>z[1]===k+1),full=none||used>=c-1e-4,v=r.v?r.v[k]:null;
+  o.push({id:'K'+(k+1),hot:none||full&&(v===null||v>1e-6),w:none?1e6:1e5+(v||0),name:'Capacity of process '+(k+1),use:none?'too small':`${f(used,1)} of ${show(c)}`,st:none?'Too small':full?(v!==null&&v<=1e-6?'Full, but no effect':'Full'):f(c-used,1)+' tons spare',val:none?'':v===null?(full?'see the chart':'0.00'):v>1e-6?'saves '+f(v,2):'0.00'})});
+ rng(NG).forEach(j=>{const u=r.u?r.u[j]:null;o.push({id:'D'+(j+1),hot:none||P.D[j]>0,w:none?1e3:u||0,name:'Pulp needed for grade '+(j+1),use:show(P.D[j])+' tons',st:'Must be met',val:none?'':u===null?'see the chart':'costs '+f(u,2)})});
+ if(r.u&&r.v)rng(NI).forEach(i=>rng(NG).forEach(j=>{if(P.FC[i][j])return;const g=Math.max(...rng(NP).map(k=>P.PC[i]*P.E[k]*r.u[j]-r.v[k]-P.CI[i]-P.CP[k]));if(g>1e-6)o.push({hot:true,w:-1,name:`Input ${i+1} not allowed for grade ${j+1}`,use:'0.0',st:'Not allowed',val:'saves '+f(g,2)})}));
+ return o}
+function why(r){if(!r)return '';if(r.cost===null)return 'There is no plan for these values. More capacity, less pulp, or more allowed inputs would be needed.';
+ const l=limits(r).filter(z=>z.id&&z.id[0]==='K'),h=l.filter(z=>z.hot),s=l.filter(z=>!z.hot),a=[];
+ h.forEach(z=>{const k=z.id.slice(1),v=r.v?r.v[k-1]:null;a.push(`Process ${k} is full, so its capacity is limiting the plan.`+(v===null?'':` One more ton there saves ${f(v,2)}.`))});
+ s.forEach(z=>{const k=z.id.slice(1);a.push(z.st.startsWith('Full')?`Process ${k} is full, but more capacity there does not reduce the cost.`:`Process ${k} still has ${z.st.replace(' spare','')} to spare, so more capacity there does not help.`)});
+ if(!h.length)a.push('No capacity is limiting the plan. Only the pulp needed decides the cost.');return a.join(' ')}
+const pts=id=>{const d=get(B,id),a=[];for(let s=50;s<=200;s+=5){const v=num(d*s/100);if(v<=L[id].max)a.push(v)}const c=get(P,id);if(!a.includes(c))a.push(c);return a.sort((x,y)=>x-y)};
+const at=(id,v)=>R.get(key(put(P,id,v)));
+function line(){const A=pts(view).map(v=>({v,r:at(view,v)})),ok=A.filter(q=>q.r&&q.r.cost!==null),W=520,H=270,l=68,rr=16,t=14,b=44;
+ $('ct').textContent='Total cost as '+L[view].nice.toLowerCase()+' changes';
+ if(ok.length<2){$('line').innerHTML=`<p style="padding:70px 0;text-align:center">${busy||live?'AMPL is solving':'Open the AMPL notebook to draw this line for the values above.'}</p>`;return}
+ let lo=Math.min(...ok.map(q=>q.r.cost)),hi=Math.max(...ok.map(q=>q.r.cost));if(hi-lo<1){lo-=500;hi+=500}
+ let step=10**Math.floor(Math.log10((hi-lo)/5));step*=[1,2,2.5,5,10].find(m=>(hi-lo)/(step*m)<=6);lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+ const a0=A[0].v,a1=A.at(-1).v,x=v=>l+(v-a0)/(a1-a0||1)*(W-l-rr),y=c=>t+(hi-c)/(hi-lo)*(H-t-b);let o='';
+ for(let c=lo;c<=hi+step/100;c+=step)o+=`<line x1="${l}" x2="${W-rr}" y1="${y(c)}" y2="${y(c)}" stroke="var(--grid)"/><text class="m" x="${l-8}" y="${y(c)+4}" text-anchor="end">${f(c)}</text>`;
+ rng(7).forEach(i=>{const v=a0+(a1-a0)*i/6;o+=`<text class="m" x="${x(v)}" y="${H-24}" text-anchor="${i===6?'end':'middle'}">${v>=100?f(v):show(+v.toPrecision(3))}</text>`});
+ o+=`<text class="m" x="${(l+W-rr)/2}" y="${H-4}" text-anchor="middle">${L[view].nice}${L[view].unit?' ('+L[view].unit+')':''}</text><path d="M${ok.map(q=>x(q.v)+','+y(q.r.cost)).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+ const c=get(P,view),q=at(view,c);o+=q&&q.cost!==null?`<circle cx="${x(c)}" cy="${y(q.cost)}" r="6" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/>`:`<line x1="${x(c)}" x2="${x(c)}" y1="${t}" y2="${H-b}" stroke="var(--mut)" stroke-dasharray="4 4"/>`;
+ const bw=(W-l-rr)/(A.length-1);A.forEach((q,i)=>o+=`<rect data-i="${i}" x="${x(q.v)-bw/2}" y="${t}" width="${bw}" height="${H-t-b}" fill="transparent" style="cursor:pointer"/>`);
+ $('line').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Total cost line">${o}</svg>`;
+ $('line').querySelectorAll('[data-i]').forEach(e=>{const q=A[e.dataset.i];e.onmousemove=()=>$('tip').textContent=`${show(q.v)} ${L[view].unit}: `+(!q.r?'not solved yet':q.r.cost===null?'no feasible plan':'total cost '+f(q.r.cost,2));e.onclick=()=>{cur=view;set(put(P,view,q.v))}})}
+function chips(r){const H=limits(r).filter(z=>z.hot&&z.id).sort((a,b)=>b.w-a.w).map(z=>z.id),all=[...new Set([...H,cur])];if(r&&!all.includes(view))view=H[0]||cur;
+ $('chips').innerHTML=all.map(id=>`<button data-v="${id}" aria-pressed="${id===view}" class="${H.includes(id)?'lim':''}">${L[id].nice}${H.includes(id)?' (limiting)':''}</button>`).join('');
+ $('chips').querySelectorAll('button').forEach(e=>e.onclick=()=>{view=e.dataset.v;draw();solve()})}
+function vals(r){const H=new Set(limits(r).filter(z=>z.hot&&z.id).map(z=>z.id));
+ const c=id=>`<td><input type="number" step="any" min="0" ${L[id].max<9?'max="1"':''} data-id="${id}" value="${get(P,id)}" aria-label="${L[id].nice}" class="${get(P,id)!==get(B,id)?'chg':''} ${H.has(id)?'hot':''}"></td>`;
+ $('vals').innerHTML=`<table><tr><th>Input</th><th>Cost per ton</th><th>Pulp content</th>${rng(NG).map(j=>`<th>Grade ${j+1}</th>`).join('')}</tr>${rng(NI).map(i=>`<tr><td>${i+1} ${D.inputs[i]||''}</td>${c('CI'+(i+1))}${c('PC'+(i+1))}${rng(NG).map(j=>`<td style="text-align:center"><input type="checkbox" data-f="${i},${j}" ${P.FC[i][j]?'checked':''} aria-label="Input ${i+1} allowed for grade ${j+1}"></td>`).join('')}</tr>`).join('')}</table>
+ <table><tr><th>Process</th><th>Efficiency</th><th>Capacity</th><th>Cost per ton</th></tr>${rng(NP).map(k=>`<tr><td>${k+1} ${D.processes[k]||''}</td>${c('E'+(k+1))}${c('K'+(k+1))}${c('CP'+(k+1))}</tr>`).join('')}</table>
+ <table><tr><th>Grade</th><th>Pulp needed</th></tr>${rng(NG).map(j=>`<tr><td>Grade ${j+1}</td>${c('D'+(j+1))}</tr>`).join('')}</table>`;
+ $('vals').querySelectorAll('[data-id]').forEach(e=>e.onchange=()=>enter(e.dataset.id,e));
+ $('vals').querySelectorAll('[data-f]').forEach(e=>e.onchange=()=>{const[i,j]=e.dataset.f.split(',').map(Number),Q=copy(P);Q.FC[i][j]=e.checked?1:0;set(Q)})}
+function enter(id,e){const v=Number(e.value);if(e.value===''||!isFinite(v)||v<0||v>L[id].max){e.value=get(P,id);return}cur=id;set(put(P,id,num(v)))}
+function draw(){const r=R.get(key(P)),ok=r&&r.cost!==null,d0=get(B,cur),v=get(P,cur),b0=R.get('').cost;chips(r);
+ $('lev').value=cur;$('sl').max=Math.min(200,Math.floor(L[cur].max/d0*20+1e-9)*5);$('sl').value=100*v/d0;$('lab').textContent=`${L[cur].nice}: ${show(v)} ${L[cur].unit} (${f(100*v/d0)}% of class data)`;
+ $('ex').value=v;$('ex').className=limits(r).some(z=>z.hot&&z.id===cur)?'hot':'';
+ $('need').className='card'+(r||live?(err?' show':''):' show');$('need').textContent=err||'These values do not have a saved AMPL run yet. Press "Open the AMPL notebook", run all cells, and change the values on the dashboard inside the notebook. AMPL then solves every change. "Copy link to these values" carries them over.';
+ const d=ok?r.cost-b0:0,H=limits(r);
+ $('kpi').innerHTML=`<div class="card k"><span>Total cost</span><b>${!r?(busy?'Solving':'Not solved'):ok?f(r.cost,2):'Not feasible'}</b><span>${ok?(Math.abs(d)<.005?'same as class data':f(Math.abs(d),2)+(d>0?' more':' less')+' than class data'):r?'try a different value':''}</span></div>`+
+ rng(NP).map(k=>{const u=ok?sum(r.x,z=>z[1]===k+1):0,h=H.some(z=>z.id==='K'+(k+1)&&z.hot);return `<div class="card k ${h?'hot':''}"><span>Process ${k+1} capacity used${h?' (limiting)':''}</span><b>${ok&&P.K[k]?f(100*u/P.K[k],1)+'%':'-'}</b><span>${ok?f(u,1)+' of '+show(P.K[k])+' tons':''}</span></div>`}).join('');
+ $('flow').innerHTML=flow(r);line();vals(r);$('why').textContent=why(r);
+ $('lim').innerHTML=r?'<tr><th>Limit</th><th>Used</th><th>Status</th><th>One more ton</th></tr>'+H.sort((a,b)=>b.w-a.w).map(z=>`<tr class="${z.hot?'hot':''}"><td>${z.name}</td><td>${z.use}</td><td class="st">${z.st}</td><td>${z.val}</td></tr>`).join(''):'';
+ const is=ok?uniq(r.x,0):[];$('tab').innerHTML='<tr><th>Input</th>'+rng(NG).map(g=>`<th>Grade ${g+1}</th>`).join('')+'<th>Total</th></tr>'+is.map(i=>`<tr><td>Input ${i}</td>`+rng(NG).map(g=>`<td>${f(sum(r.x,z=>z[0]===i&&z[2]===g+1),1)}</td>`).join('')+`<td>${f(sum(r.x,z=>z[0]===i),1)}</td></tr>`).join('')}
+function set(Q){P=Q;const k=key(P);try{history.replaceState(null,'',k?'#'+k:location.pathname+location.search)}catch(e){}draw();solve()}
+// ---- link to the AMPL notebook. The page sends the values, AMPL in the notebook sends the plan back.
+const wait={};let no=0;const ask=(batch,main)=>new Promise((ok,bad)=>{wait[++no]={ok,bad};parent.postMessage({type:'paaib-solve',id:no,batch,main},'*')});
+addEventListener('message',e=>{if(e.source!==parent||parent===window||!e.data)return;const m=e.data;
+ if(m.type==='paaib-ready'&&!live){live=true;$('mode').textContent='Connected to AMPL ('+String(m.solver).slice(0,20)+')';$('mode').className='tag on';$('colab').style.display='none';solve()}
+ if(m.type==='paaib-result'&&wait[m.id]){m.error?wait[m.id].bad(m.error):wait[m.id].ok(m.results);delete wait[m.id]}});
+async function solve(){const g=++gen;if(!live)return;
+ try{if(!R.get(key(P))||!R.get(key(P)).u&&R.get(key(P)).cost!==null){busy=true;draw();await new Promise(r=>setTimeout(r,200));if(g!==gen)return;const Q=copy(P),[r]=await ask([Q],true);R.set(key(Q),r);if(g!==gen)return;busy=false;err='';draw()}
+  const todo=pts(view).map(v=>put(P,view,v)).filter(Q=>!R.has(key(Q)));for(let i=0;i<todo.length;i+=8){const c=todo.slice(i,i+8),r=await ask(c,false);c.forEach((Q,n)=>R.set(key(Q),r[n]));if(g!==gen)return;line()}
+ }catch(x){if(g!==gen)return;busy=false;err='The notebook could not solve this: '+x;draw()}finally{if(g===gen)busy=false}}
+if(parent!==window)parent.postMessage({type:'paaib-hello'},'*');
+$('cmp').innerHTML='<tr><th>Model</th><th>Solver</th><th>Variables</th><th>Constraints</th><th>Objective</th></tr>'+D.compare.map(r=>`<tr><td>${r.model}</td><td>${r.solver}</td><td>${r.variables}</td><td>${r.constraints}</td><td>${f(+r.objective,2)}</td></tr>`).join('');
+$('lev').onchange=e=>{cur=e.target.value;view=cur;draw();solve()};$('sl').oninput=e=>set(put(P,cur,num(get(B,cur)*e.target.value/100)));$('ex').onchange=e=>enter(cur,e.target);
+$('rst').onclick=()=>{cur='K2' in L?'K2':'K1';view=cur;err='';set(copy(B))};
+$('copy').onclick=async()=>{const u='__PAGE__'+(key(P)?'#'+key(P):'');try{await navigator.clipboard.writeText(u);$('copy').textContent='Copied'}catch(e){prompt('Copy this link',u)}setTimeout(()=>$('copy').textContent='Copy link to these values',1500)};
+draw();
+// newer saved runs, if the notebook has written them to the repository
+if(location.protocol.startsWith('http'))fetch('saved_runs.json').then(r=>r.ok?r.json():{}).then(o=>{for(const k in o)if(!R.has(k)||o[k].u)R.set(k,o[k]);draw()}).catch(()=>{});
+</script></body></html>

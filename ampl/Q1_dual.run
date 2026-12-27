@@ -1,0 +1,14 @@
+reset;
+model Q1_dual.mod;
+data paper.dat;
+option solver cplex;
+option solver_msg 0;
+option display_precision 8;
+option display_1col 0;
+option gutter_width 3;
+
+solve > Q1_dual_output.txt;
+print "" > Q1_dual_output.txt;
+display solve_result, Dual_Value > Q1_dual_output.txt;
+display u, v > Q1_dual_output.txt;
+close Q1_dual_output.txt;

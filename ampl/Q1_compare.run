@@ -1,0 +1,30 @@
+# Solves all formulations on the same data and lists the costs side by side.
+reset;
+option solver_msg 0;
+option solver cplex;
+printf "%-26s %-8s %10s %12s %16s\n", "model", "solver", "variables", "constraints", "objective" > Q1_compare_output.txt;
+printf "model,solver,variables,constraints,objective\n" > csv/compare.csv;
+close Q1_compare_output.txt; close csv/compare.csv;
+
+reset; model Q1_class_wz.mod; data paper.dat; solve > solve_log.tmp;
+printf "%-26s %-8s %10d %12d %16.4f\n", "class model (w,z)", $solver, _nvars, _ncons, Total_Cost >> Q1_compare_output.txt;
+printf "class model (w and z),%s,%d,%d,%.6f\n", $solver, _nvars, _ncons, Total_Cost >> csv/compare.csv;
+
+reset; model Q1_sparse.mod; data paper.dat; solve > solve_log.tmp;
+printf "%-26s %-8s %10d %12d %16.4f\n", "allowed pairs only", $solver, _nvars, _ncons, Total_Cost >> Q1_compare_output.txt;
+printf "x model on allowed pairs only,%s,%d,%d,%.6f\n", $solver, _nvars, _ncons, Total_Cost >> csv/compare.csv;
+
+reset; model Q1_dual.mod; data paper.dat; solve > solve_log.tmp;
+printf "%-26s %-8s %10d %12d %16.4f\n", "dual of x model", $solver, _nvars, _ncons, Dual_Value >> Q1_compare_output.txt;
+printf "dual of the x model,%s,%d,%d,%.6f\n", $solver, _nvars, _ncons, Dual_Value >> csv/compare.csv;
+
+reset; model Q1_xijk.mod; data paper.dat;
+set SOLVERS ordered := {"highs", "gurobi", "cbc", "cplex"};
+for {s in SOLVERS} {
+    option solver (s);
+    solve > solve_log.tmp;
+    printf "%-26s %-8s %10d %12d %16.4f\n", "new model (x_ijk)", s, _nvars, _ncons, Total_Cost >> Q1_compare_output.txt;
+    printf "x model,%s,%d,%d,%.6f\n", s, _nvars, _ncons, Total_Cost >> csv/compare.csv;
+}
+close;
+shell "rm -f solve_log.tmp";

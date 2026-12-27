@@ -1,0 +1,8 @@
+model                      solver    variables  constraints        objective
+class model (w,z)          cplex            20           13      140000.0000
+allowed pairs only         cplex            16            5      140000.0000
+dual of x model            cplex             5           16      140000.0000
+new model (x_ijk)          highs            24           13      140000.0000
+new model (x_ijk)          gurobi           24           13      140000.0000
+new model (x_ijk)          cbc              24           13      140000.0000
+new model (x_ijk)          cplex            24           13      140000.0000

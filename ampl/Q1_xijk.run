@@ -1,0 +1,44 @@
+reset;
+model Q1_xijk.mod;
+data paper.dat;
+option solver cplex;
+option solver_msg 0;
+option display_precision 8;
+option display_1col 0;
+option gutter_width 3;
+
+solve > Q1_xijk_output.txt;
+print "" > Q1_xijk_output.txt;
+print "(i) Total cost" > Q1_xijk_output.txt;
+display solve_result, Total_Cost > Q1_xijk_output.txt;
+
+print "(ii) Tons of input i (rows) used for grade j (columns)" > Q1_xijk_output.txt;
+display {i in I, j in J} sum{k in P} x[i,j,k] > Q1_xijk_output.txt;
+
+print "Tons of input i for grade j on process k: x[i,j,k]" > Q1_xijk_output.txt;
+display {k in P}: {i in I, j in J} x[i,j,k] > Q1_xijk_output.txt;
+
+print "Tons of each input in total" > Q1_xijk_output.txt;
+display {i in I} sum{j in J, k in P} x[i,j,k] > Q1_xijk_output.txt;
+
+print "Capacity used, capacity, shadow price of capacity" > Q1_xijk_output.txt;
+display Process_Capacity.body, K, Process_Capacity.dual > Q1_xijk_output.txt;
+
+print "Marginal cost of one more ton of pulp, by grade" > Q1_xijk_output.txt;
+display Pulp_Requirement.dual > Q1_xijk_output.txt;
+
+print "Full model written out" > Q1_xijk_output.txt;
+expand > Q1_xijk_output.txt;
+close Q1_xijk_output.txt;
+
+# same results as csv files, used by the Python charts
+printf "input,grade,process,tons,input_cost,process_cost,pulp\n" > csv/x_plan.csv;
+printf {i in I, j in J, k in P} "%d,%d,%d,%.6f,%.6f,%.6f,%.6f\n",
+    i, j, k, x[i,j,k], CI[i]*x[i,j,k], CP[k]*x[i,j,k], PC[i]*E[k]*x[i,j,k] > csv/x_plan.csv;
+printf "process,used,capacity,shadow_price\n" > csv/process.csv;
+printf {k in P} "%d,%.6f,%.6f,%.6f\n", k, Process_Capacity[k].body, K[k], Process_Capacity[k].dual > csv/process.csv;
+printf "grade,pulp_needed,marginal_cost\n" > csv/grade.csv;
+printf {j in J} "%d,%.6f,%.6f\n", j, D[j], Pulp_Requirement[j].dual > csv/grade.csv;
+printf "input,process,cost_per_ton_pulp\n" > csv/unit_cost.csv;
+printf {i in I, k in P} "%d,%d,%.6f\n", i, k, (CI[i]+CP[k])/(PC[i]*E[k]) > csv/unit_cost.csv;
+close;
