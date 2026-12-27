@@ -1,13 +1,12 @@
 """Builds the Q1 dashboard from paper.dat and the csv files written by AMPL.
 dashboard/Q1_dashboard.html  the page (also index.html on GitHub)
-dashboard/data.json          class data, fetched by the Colab notebook
+dashboard/data.json          class data, fetched by the AMPL notebook
 dashboard/saved_runs.json    saved AMPL runs, used when the notebook is not open"""
 import csv, json, re
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
 PAGE = "https://silverintegral13.github.io/paaib-paper-recycling/"
-COLAB = "https://colab.research.google.com/github/silverintegral13/paaib-paper-recycling/blob/main/Q1_Paper_Recycling.ipynb"
 def read(n):
     with open(BASE / "csv" / n) as f:
         return list(csv.DictReader(f))
@@ -40,7 +39,7 @@ out = BASE / "dashboard"; out.mkdir(exist_ok=True)
 data = dict(base=base, runs=runs, compare=read("compare.csv"),
             inputs=["box board", "tissue paper", "newsprint", "book paper"], processes=["de-inking", "asphalt dispersion"])
 html = (Path(__file__).parent / "dashboard_template.html").read_text()
-html = html.replace("__DATA__", json.dumps(data, separators=(",", ":"))).replace("__COLAB__", COLAB).replace("__PAGE__", PAGE)
+html = html.replace("__DATA__", json.dumps(data, separators=(",", ":"))).replace("__PAGE__", PAGE)
 (out / "Q1_dashboard.html").write_text(html)
 (out / "data.json").write_text(json.dumps(base, indent=1))
 if not (out / "saved_runs.json").exists():      # keep a newer file written by the notebook
