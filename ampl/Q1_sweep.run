@@ -1,21 +1,25 @@
-# What-if runs: change one capacity or one pulp requirement at a time.
-# Works for any number of processes and grades.
+#What-if runs: changes one capacity or one pulp requirement at a time and solves again
 reset;
 model Q1_xijk.mod;
 data paper.dat;
 option solver cplex;
+#How the results are printed
 option solver_msg 0;
 
+#Keep the class values, so that they can be put back
 param Base_K{k in P};
 param Base_D{j in J};
 let {k in P} Base_K[k] := K[k];
 let {j in J} Base_D[j] := D[j];
-set SCALE ordered := {50..200 by 5};   # percent of the class value
+#Percent of the class value to try
+set SCALE ordered := {50..200 by 5};
 
+#Headings of the output file and the csv files
 printf "%-10s %3s %6s %10s %-12s %14s\n", "changed", "no", "pct", "value", "result", "total cost" > Q1_sweep_output.txt;
 printf "lever,no,pct,value,result,cost\n" > csv/sweep.csv;
 printf "lever,no,pct,input,grade,process,tons\n" > csv/sweep_plan.csv;
 
+#Change the capacity of one process
 for {k in P, s in SCALE} {
     let K[k] := Base_K[k]*s/100;
     solve > solve_log.tmp;
@@ -25,8 +29,10 @@ for {k in P, s in SCALE} {
         if solve_result = "solved" then sprintf("%.6f", Total_Cost) else "" > csv/sweep.csv;
     if solve_result = "solved" then
         printf {i in I, j in J, q in P: x[i,j,q] > 1e-6} "capacity,%d,%d,%d,%d,%d,%.6f\n", k, s, i, j, q, x[i,j,q] > csv/sweep_plan.csv;
+    #Put the class value back
     let K[k] := Base_K[k];
 }
+#Change the pulp needed for one grade
 for {g in J, s in SCALE} {
     let D[g] := Base_D[g]*s/100;
     solve > solve_log.tmp;
@@ -36,7 +42,7 @@ for {g in J, s in SCALE} {
         if solve_result = "solved" then sprintf("%.6f", Total_Cost) else "" > csv/sweep.csv;
     if solve_result = "solved" then
         printf {i in I, j in J, q in P: x[i,j,q] > 1e-6} "pulp,%d,%d,%d,%d,%d,%.6f\n", g, s, i, j, q, x[i,j,q] > csv/sweep_plan.csv;
+    #Put the class value back
     let D[g] := Base_D[g];
 }
 close;
-shell "rm -f solve_log.tmp";

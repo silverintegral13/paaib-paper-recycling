@@ -14,7 +14,7 @@ def read(n):
 # ---- class data from paper.dat
 dat = re.sub(r"#.*", "", (BASE / "paper.dat").read_text())
 def param(name):
-    body = re.search(rf"param {name} :=(.*?);", dat, re.S)[1].split()
+    body = re.search(rf"param {name}\s*:=(.*?);", dat, re.S)[1].split()
     return [float(v) if "." in v else int(v) for v in body[1::2]]
 fc = [r.split() for r in re.search(r"param FC:(.*?);", dat, re.S)[1].strip().splitlines()[1:]]
 base = {n: param(n) for n in ("PC", "CI", "E", "K", "CP", "D")}

@@ -1,4 +1,5 @@
-CPLEX 22.2.0: 
+CPLEX 22.2.0:   mip:gap = 0
+
 (i) Total cost
 solve_result = solved
 Total_Cost = 140000

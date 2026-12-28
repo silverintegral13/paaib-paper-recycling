@@ -1,12 +1,15 @@
+#Solves the dual of the reformulated model
 reset;
 model Q1_dual.mod;
 data paper.dat;
 option solver cplex;
+#How the results are printed
 option solver_msg 0;
 option display_precision 8;
 option display_1col 0;
 option gutter_width 3;
 
+#Solve and write the answer to the output file
 solve > Q1_dual_output.txt;
 print "" > Q1_dual_output.txt;
 display solve_result, Dual_Value > Q1_dual_output.txt;

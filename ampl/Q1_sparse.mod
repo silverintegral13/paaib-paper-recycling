@@ -1,30 +1,44 @@
-# Q1 extra, sparse model: x is defined only for the allowed (i,j) pairs
+#Q1 extra: Same as Q1_xijk.mod, but x is defined only for the feasible combinations
+#So the constraint that sets x to 0 is not needed
 
-param NI integer > 0;               # number of input materials
-param NP integer > 0;               # number of processes
-param NG integer > 0;               # number of paper grades
+#Number of input materials
+param NI;
+#Number of processes
+param NP;
+#Number of paper grades
+param NG;
 
-set I := 1..NI;                     # input materials (i)
-set J := 1..NG;                     # paper grades    (j)
-set P := 1..NP;                     # processes       (k)
+#Input materials (index i)
+set I:= 1..NI;
+#Paper grades (index j)
+set J:= 1..NG;
+#Processes (index k)
+set P:= 1..NP;
 
-param PC{I} >= 0;                   # pulp content of input i
-param CI{I} >= 0;                   # cost per ton of input i
-param E{P}  >= 0;                   # efficiency of process k
-param K{P}  >= 0;                   # capacity of process k (tons of input)
-param CP{P} >= 0;                   # cost per ton of input on process k
-param D{J}  >= 0;                   # pulp needed for grade j (tons)
-param FC{I,J} binary;               # 1 if input i can be used for grade j
+#Pulp content of input i (tons of pulp in one ton of input)
+param PC{I};
+#Cost of one ton of input i
+param CI{I};
+#Efficiency of process k
+param E{P};
+#Capacity of process k (tons of input)
+param K{P};
+#Cost of putting one ton of input through process k
+param CP{P};
+#Pulp needed for grade j (tons)
+param D{J};
+#Feasible combinations: 1 if input i can be used for grade j, 0 if not
+param FC{I,J};
 
-set ARCS := {i in I, j in J, k in P: FC[i,j] = 1};
+#Feasible combinations of input, grade and process
+set ARCS:= {i in I, j in J, k in P: FC[i,j]=1};
 
-var x{ARCS} >= 0;                   # same meaning as in Q1_xijk.mod
+var x{ARCS} >= 0; #Tons of input i used to produce pulp for grade j using process k
 
-minimize Total_Cost:
-    sum{(i,j,k) in ARCS} (CI[i] + CP[k]) * x[i,j,k];
-
-subject to Process_Capacity{k in P}:
-    sum{(i,j,k) in ARCS} x[i,j,k] <= K[k];
-
-subject to Pulp_Requirement{j in J}:
-    sum{(i,j,k) in ARCS} PC[i] * E[k] * x[i,j,k] = D[j];
+#Total cost of buying and processing the input
+minimize Total_Cost: sum{(i,j,k) in ARCS}(CI[i]+CP[k])*x[i,j,k];
+subject to
+#Input put through process k cannot be more than its capacity
+Process_Capacity{k in P}: sum{(i,j,k) in ARCS}x[i,j,k] <= K[k];
+#Each grade gets exactly the pulp it needs
+Pulp_Requirement{j in J}: sum{(i,j,k) in ARCS}PC[i]*E[k]*x[i,j,k] = D[j];

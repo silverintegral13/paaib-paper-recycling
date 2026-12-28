@@ -1,12 +1,15 @@
+#Solves the model developed in class (answer to Q1(b))
 reset;
 model Q1_class_wz.mod;
 data paper.dat;
 option solver cplex;
+#How the results are printed
 option solver_msg 0;
 option display_precision 8;
 option display_1col 0;
 option gutter_width 3;
 
+#Solve and write the answer to the output file
 solve > Q1_class_wz_output.txt;
 print "" > Q1_class_wz_output.txt;
 print "(i) Total cost" > Q1_class_wz_output.txt;
@@ -21,11 +24,12 @@ display z > Q1_class_wz_output.txt;
 print "(ii) Tons of input i (rows) used for grade j (columns)" > Q1_class_wz_output.txt;
 display Input_Tons > Q1_class_wz_output.txt;
 
+#All constraints written out, as in class
 print "Full model written out" > Q1_class_wz_output.txt;
 expand > Q1_class_wz_output.txt;
 close Q1_class_wz_output.txt;
 
-# same results as csv files, used by the Python charts
+#Same results as csv files, used by the Python charts
 printf "input,grade,tons\n" > csv/class_tons.csv;
 printf {i in I, j in J} "%d,%d,%.6f\n", i, j, Input_Tons[i,j] > csv/class_tons.csv;
 printf "input,process,tons\n" > csv/class_w.csv;

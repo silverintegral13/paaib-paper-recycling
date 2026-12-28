@@ -1,16 +1,20 @@
+#Finds the smallest and largest tons for each input and grade over all optimal plans
 reset;
 model Q1_xijk.mod;
 model Q1_range.mod;
 data paper.dat;
 option solver cplex;
+#How the results are printed
 option solver_msg 0;
 option display_precision 8;
 option display_1col 0;
 
+#First find the lowest total cost
 objective Total_Cost;
 solve > Q1_range_output.txt;
 let Best_Cost := Total_Cost;
 
+#Then find the smallest tons for each input and grade at that cost
 objective Pair_Tons;
 for {i in I, j in J} {
     let a := i;
@@ -18,7 +22,7 @@ for {i in I, j in J} {
     solve > solve_log.tmp;
     let Min_Tons[i,j] := round(Pair_Tons, 4);
 }
-# same search with the sign turned around, to get the largest value
+#Same again for the largest tons
 maximize Pair_Tons_Max: sum{k in P} x[a,b,k];
 objective Pair_Tons_Max;
 for {i in I, j in J} {
@@ -27,13 +31,14 @@ for {i in I, j in J} {
     solve > solve_log.tmp;
     let Max_Tons[i,j] := round(Pair_Tons_Max, 4);
 }
+#Write both tables to the output file
 print "" > Q1_range_output.txt;
 print "Smallest and largest tons of input i for grade j over all optimal plans" > Q1_range_output.txt;
 display Best_Cost, Min_Tons, Max_Tons > Q1_range_output.txt;
 close Q1_range_output.txt;
 
+#Same results as csv files, used by the Python charts
 printf "input,grade,min_tons,max_tons\n" > csv/range.csv;
 printf {i in I, j in J} "%d,%d,%.4f,%.4f\n", i, j, Min_Tons[i,j], Max_Tons[i,j] > csv/range.csv;
 close csv/range.csv;
 close solve_log.tmp;
-shell "rm -f solve_log.tmp";

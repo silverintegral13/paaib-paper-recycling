@@ -1,10 +1,18 @@
-# Runs both models, unchanged, on made-up data of a different size.
+#Solves both models, without any change, on made-up data of a different size
 option solver_msg 0;
-reset; model Q1_xijk.mod; data test_data.dat; option solver cplex; solve > solve_log.tmp;
+#Reformulated model
+reset;
+model Q1_xijk.mod;
+data test_data.dat;
+option solver cplex;
+solve > solve_log.tmp;
 print "Made-up test data: 5 inputs, 3 processes, 4 grades" > Q1_generic_test_output.txt;
 printf "new model (x_ijk):  %s, total cost %.4f\n", solve_result, Total_Cost > Q1_generic_test_output.txt;
 close Q1_generic_test_output.txt;
-reset; model Q1_class_wz.mod; data test_data.dat; solve > solve_log.tmp;
+#Class model (w and z)
+reset;
+model Q1_class_wz.mod;
+data test_data.dat;
+solve > solve_log.tmp;
 printf "class model (w,z):  %s, total cost %.4f\n", solve_result, Total_Cost >> Q1_generic_test_output.txt;
 close;
-shell "rm -f solve_log.tmp";

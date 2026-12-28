@@ -1,4 +1,5 @@
-CPLEX 22.2.0: 
+CPLEX 22.2.0:   mip:gap = 0
+
 Smallest and largest tons of input i for grade j over all optimal plans
 Best_Cost = 140000
 

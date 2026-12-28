@@ -1,12 +1,15 @@
+#Solves the model that has x only for the feasible combinations
 reset;
 model Q1_sparse.mod;
 data paper.dat;
 option solver cplex;
+#How the results are printed
 option solver_msg 0;
 option display_precision 8;
 option display_1col 0;
 option gutter_width 3;
 
+#Solve and write the answer to the output file
 solve > Q1_sparse_output.txt;
 print "" > Q1_sparse_output.txt;
 display solve_result, Total_Cost, _snvars, _sncons > Q1_sparse_output.txt;

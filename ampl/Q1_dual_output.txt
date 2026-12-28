@@ -1,4 +1,5 @@
-CPLEX 22.2.0: 
+CPLEX 22.2.0:   mip:gap = 0
+
 solve_result = solved
 Dual_Value = 140000
 
